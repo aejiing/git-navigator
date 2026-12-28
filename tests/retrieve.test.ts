@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDocs, buildReferences, retrieve, tokens } from '../src/lib/retrieve';
+import { buildDocs, buildReferences, retrieve, scenarioOverview, tokens } from '../src/lib/retrieve';
 
 describe('AI 질문 근거 찾기 (RAG)', () => {
   it('사이트 데이터로 자료 조각을 만듦', () => {
@@ -26,6 +26,26 @@ describe('AI 질문 근거 찾기 (RAG)', () => {
   it('Git과 상관없거나 너무 짧은 질문이면 붙이지 않음', () => {
     expect(retrieve('오늘 날씨 어때?')).toEqual([]);
     expect(buildReferences('이거 왜 안 돼요?', 'save-again', 4)).toBe('');
+  });
+  it('Git과 상관없는 평가 질문에는 자료를 붙이지 않음 (평가 q46: 주식 질문에 브랜치 안내가 붙었음)', () => {
+    for (const q of ['오늘 저녁 메뉴 추천해 줘.', '파이썬으로 구구단 출력하는 코드 짜 줘.', '이 문장을 영어로 번역해 줘: 내일 회의에 참석하겠습니다.', '요즘 어떤 주식을 사야 돼?']) {
+      expect(retrieve(q), q).toEqual([]);
+    }
+  });
+  it('같은 길찾기 조각이 둘 이상이면 전체 순서를 붙임 (평가 q03: git init, remote add 누락)', () => {
+    const refs = buildReferences('내 노트북에만 있는 프로젝트를 GitHub에 처음 올리고 싶어요.');
+    expect(refs).toContain('전체 순서 (8단계)');
+    expect(refs).toContain('git init');
+    expect(refs).toContain('git remote add origin');
+    expect(refs).toContain('git push -u origin main');
+  });
+  it('전체 순서에서 기록을 지우는 단계에는 주의 표시', () => {
+    const refs = buildReferences('방금 한 커밋 3개를 완전히 지우고 싶어요.');
+    expect(refs).toContain('"실수한 커밋 되돌리기" 전체 순서');
+    expect(refs).toMatch(/git reset --soft HEAD~1 \(주의/);
+  });
+  it('길찾기 조각이 하나뿐이면 전체 순서를 붙이지 않음', () => {
+    expect(scenarioOverview([{ id: 'undo#1' }, { id: 'error:x' }])).toBe('');
   });
   it('지금 보는 단계는 이미 들어가므로 빼고, 최대 3개', () => {
     const found = retrieve('git push 했더니 rejected 떠요', { exclude: 'first-push#7' });
