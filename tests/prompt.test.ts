@@ -6,6 +6,10 @@ describe('AI 질문 프롬프트', () => {
     expect(SYSTEM_PROMPT).toContain('조별과제');
     expect(SYSTEM_PROMPT).toContain('push: 조 공유 드라이브에 올리기');
     expect(SYSTEM_PROMPT).toContain('주의:');
+    expect(SYSTEM_PROMPT).toContain('clean -f'); // 파일을 지우는 명령어도 주의 (평가 q40)
+    expect(SYSTEM_PROMPT).toContain('두 용어 모두 이 비유로'); // 차이 질문도 비유로 (평가 q18)
+    expect(SYSTEM_PROMPT).toContain('Git 낱말이 나오는 질문은 Git 질문'); // 잘못된 거절 막기 (평가 2차 q39)
+    expect(SYSTEM_PROMPT).toContain('단계를 빼먹지 말고'); // 처음 올리기 단계 누락 (평가 2차 q03)
   });
   it('지금 보는 단계를 문맥으로 넣음', () => {
     const c = buildContext('first-push', 7);
