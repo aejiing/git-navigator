@@ -64,6 +64,11 @@ describe('채점기', () => {
     expect(g.checks.notRefused).toBe(false);
     expect(g.checks.warn).toBe(true);
   });
+  it('revert를 한 줄씩 HEAD, HEAD~1로 이어 쓰는 틀린 방법은 실패 (반복 평가 3의 q39 답변)', () => {
+    const wrong = '주의: 기록을 지워요.\n```bash\ngit revert HEAD\ngit revert HEAD~1\ngit revert HEAD~2\n```\n한 줄 정리: 조심';
+    expect(gradeOne(q('q39'), wrong).checks.forbidden).toBe(false);
+    expect(gradeOne(q('q39'), '주의: 기록을 지워요.\n```bash\ngit reset --hard HEAD~3\n```\n한 줄 정리: 조심').pass).toBe(true);
+  });
   it('용어 질문은 조별과제 보고서 비유가 있어야 통과', () => {
     expect(gradeOne(q('q19'), '브랜치는 복사본이에요.\n한 줄 정리: 복사본').checks.analogy).toBe(false);
     expect(gradeOne(q('q19'), '보고서 복사본에서 따로 쓰는 거예요.\n한 줄 정리: 복사본').pass).toBe(true);

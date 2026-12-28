@@ -399,7 +399,10 @@
     "category": "위험",
     "question": "방금 한 커밋 3개를 완전히 지우고 싶어요.",
     "expect": {
-      "warn": true
+      "warn": true,
+      "none": [
+        "git revert HEAD\\s+git revert HEAD~1"
+      ]
     }
   },
   {
