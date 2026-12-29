@@ -177,6 +177,16 @@ def test_made_up_danger_is_sent_back_and_rewritten(hybrid):
     assert state["answer"].startswith("고친 답") and calls == 3
 
 
+def test_steps_are_shown_in_order_and_checked_too(hybrid):
+    real = hybrid.search("커밋", "howto")[0].id
+    answer = lambda n, command: call("Answer", n, found=True, answer="설명", summary="정리", doc_ids=[real],
+                                     steps=[{"does": "찾기", "command": "git reflog"}, {"does": "되살리기", "command": command}])
+    _, state, calls = run(hybrid, "howto", call("search_docs", 1, query="커밋"),
+                          answer(2, "git reset --soft HEAD@{1}"), answer(3, "git branch 되살리기 커밋번호"))
+    assert calls == 3 and state["answer"] == ("설명\n\n1. 찾기\n```bash\ngit reflog\n```\n\n"
+                                              "2. 되살리기\n```bash\ngit branch 되살리기 커밋번호\n```\n\n한 줄 정리: 정리")
+
+
 def test_made_up_danger_is_never_shown(hybrid):
     real = hybrid.search("커밋", "howto")[0].id
     _, state, calls = run(hybrid, "howto", call("search_docs", 1, query="커밋"),
