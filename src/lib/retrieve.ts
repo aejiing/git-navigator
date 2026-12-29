@@ -11,6 +11,7 @@ export type Doc = { id: string; title: string; text: string };
 export const TOP_K = 3;
 const MIN_SCORE = 5; // 이보다 덜 맞으면 근거로 안 씀
 const MAX_TEXT = 400; // 자료 하나당 글자 수 (비용 보호)
+const MAX_OVERVIEW = 600; // 전체 순서 글자 수 (비용 보호)
 
 // 사이트 데이터를 작은 자료 조각으로 나누기
 export function buildDocs(): Doc[] {
@@ -45,7 +46,7 @@ export function buildDocs(): Doc[] {
 
 // 말끝이나 흔한 말은 비교에서 빼요
 const STOP = new Set(
-  '해요 어요 아요 세요 돼요 나요 까요 했어 했더 더니 이랑 랑커 뭐예 예요 어떻 떻게 게해 싶어 고싶 는데 했는 이거 거왜 안돼 어때 하는 하나 해야 부터 는법 오늘 git'.split(' '),
+  '해요 어요 아요 세요 돼요 나요 까요 했어 했더 더니 이랑 랑커 뭐예 예요 어떻 떻게 게해 싶어 고싶 는데 했는 이거 거왜 안돼 어때 하는 하나 해야 부터 는법 오늘 요즘 어떤 으로 에서 에게 습니 니다 그대 대로 git'.split(' '),
 );
 
 // 영어/숫자는 단어로, 한글은 두 글자씩 잘라서 비교 (조사가 붙어도 맞도록)
@@ -97,9 +98,27 @@ export function retrieve(question: string, opts: { exclude?: string; k?: number 
     .slice(0, opts.k ?? TOP_K);
 }
 
+// 찾은 조각 중 둘 이상이 같은 길찾기에서 나왔으면 그 길찾기의 전체 순서를 한 줄로 붙여요.
+// 조각 3개만 보면 중간 단계(git init, remote add 등)가 빠져서 AI가 순서를 빼먹었어요 (평가 q03, q39).
+export function scenarioOverview(found: { id: string }[]): string {
+  const count = new Map<string, number>();
+  for (const d of found) {
+    const m = d.id.match(/^(.+)#\d+$/);
+    if (m) count.set(m[1], (count.get(m[1]) ?? 0) + 1);
+  }
+  const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!top || top[1] < 2) return '';
+  const sc = (scenarios as Scenario[]).find((x) => x.id === top[0]);
+  if (!sc) return '';
+  const steps = sc.steps.map((st, i) => `${i + 1}. ${st.command ?? st.title}${st.danger ? ' (주의: 기록을 지워요)' : ''}`);
+  return `길찾기 "${sc.title}" 전체 순서 (${sc.steps.length}단계). 질문이 이 길찾기에 대한 것일 때만 써요.\n${steps.join('\n')}`.slice(0, MAX_OVERVIEW);
+}
+
 // 프롬프트에 붙일 글. 찾은 게 없으면 빈 글자
 export function buildReferences(question: string, scenarioId?: string, stepIndex?: number): string {
   const exclude = scenarioId !== undefined && stepIndex !== undefined ? `${scenarioId}#${stepIndex}` : undefined;
   const found = retrieve(question, { exclude });
-  return found.map((d, i) => `${i + 1}) ${d.title}\n${d.text.slice(0, MAX_TEXT)}`).join('\n\n');
+  const parts = found.map((d, i) => `${i + 1}) ${d.title}\n${d.text.slice(0, MAX_TEXT)}`);
+  const overview = scenarioOverview(found);
+  return (overview ? [overview, ...parts] : parts).join('\n\n');
 }
