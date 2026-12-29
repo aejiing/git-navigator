@@ -21,6 +21,8 @@ Git 초보자가 상황을 고르면 명령어를 단계별로 안내하고, 막
 - `extension/`은 VS Code 확장(SPEC 5-3). F5(`.vscode/launch.json`)로 Extension Development Host 실행. 따로 package.json. 상황·단계는 `src/data/scenarios.json`, 자리 채우기는 `src/lib/github.ts`를 그대로 import. Git 상태는 VS Code 내장 Git API로만 읽고, 명령어는 터미널에 넣기만(Enter 안 침). 확장 화면 글자는 `extension/src/texts.ts`.
 - `designs/`는 디자인 시안용 정적 HTML. 앱 빌드에 포함되지 않음.
 
+- `agent/`는 Python 에이전트(LangGraph, SPEC 12). 아직 사이트에 연결 안 됨, 내 컴퓨터에서만 실행. 자료는 `src/data/*.json`을 그대로 읽음. 테스트: `cd agent && python -m pytest -q` (AI 안 부름).
+
 ## 규칙
 - 안내 문구는 10살도 이해할 쉬운 말. 비유는 조별과제 보고서 하나만 (CONTENT.md 1-1 대응표).
 - 상황과 단계 내용은 `src/data/scenarios.json`에만. 컴포넌트에 문구를 직접 쓰지 않기.
