@@ -11,7 +11,8 @@ from docs import Doc, synonyms
 
 CACHE = Path(__file__).resolve().parent / ".cache"
 N_CANDIDATES = 10  # 검색마다 뽑는 후보 수
-TOP_K = 3          # 마지막에 남기는 수
+TOP_K = 3          # 마지막에 남기는 사이트 자료 수
+TOP_K_GIT = 2      # 거기에 더하는 공식 문서 자료 수. 따로 뽑아야 사이트 자료를 밀어내지 않는다
 
 
 # 어느 질문에나 나오는 말은 비교에서 뺀다. 안 빼면 "뭐예요"가 "commit"만큼 중요해진다
@@ -41,10 +42,13 @@ class HybridSearch:
     def __init__(self, docs: list[Doc], embeddings: Embeddings, cache_name: str = "openai-small"):
         self.docs = {d.id: d for d in docs}
         self.ids = list(self.docs)
-        self.kinds = np.array([d.kind for d in docs])
+        self.kinds = [d.kind for d in docs]
         texts = [f"{d.title}\n{d.text}" for d in docs]
         # 제목은 한 번 더 넣어서 본문보다 중요하게 본다
-        self.bm25 = BM25Okapi([tokenize(d.title) + tokenize(t) for d, t in zip(docs, texts)])
+        words = [tokenize(d.title) + tokenize(t) for d, t in zip(docs, texts)]
+        # 드문 단어일수록 점수가 높은데, 공식 문서를 섞으면 그 드문 정도가 바뀐다. 그래서 단어 색인을 따로 만든다
+        self.official = np.array([d.id.startswith("git:") for d in docs])
+        self.bm25 = {o: BM25Okapi([w for w, same in zip(words, self.official == o) if same]) for o in (False, True)}
         self.synonyms = synonyms()
         self.embeddings = embeddings
         self.vectors = self._embed_docs(texts, cache_name)
@@ -61,23 +65,32 @@ class HybridSearch:
         np.save(file, vectors)
         return vectors
 
-    def _top(self, scores: np.ndarray, kind: str | None) -> list[str]:
+    def _top(self, scores: np.ndarray, kind: str | None, official: bool) -> list[str]:
         order = np.argsort(-scores, kind="stable")
-        return [self.ids[i] for i in order if kind in (None, self.kinds[i]) and scores[i] > 0][:N_CANDIDATES]
+        return [self.ids[i] for i in order if kind in (None, self.kinds[i]) and scores[i] > 0
+                and self.official[i] == official][:N_CANDIDATES]
 
-    def bm25_search(self, query: str, kind: str | None = None) -> list[str]:
+    def bm25_search(self, query: str, kind: str | None = None, official: bool = False) -> list[str]:
+        """official=False는 사이트 자료, True는 공식 문서 자료에서 찾는다."""
         # 용어 사전으로 한글과 영어를 이어 준다: "커밋"으로 물어도 "commit" 자료를 찾게
         q = query.lower()
         extra = [f"{ko} {en}" for ko, en in self.synonyms if ko in q or en in q]
-        return self._top(self.bm25.get_scores(tokenize(" ".join([query, *extra]))), kind)
+        scores = np.zeros(len(self.ids))
+        scores[self.official == official] = self.bm25[official].get_scores(tokenize(" ".join([query, *extra])))
+        return self._top(scores, kind, official)
 
-    def vector_search(self, query: str, kind: str | None = None) -> list[str]:
-        return self.rank_vector(np.array(self.embeddings.embed_query(query), dtype=np.float32), kind)
+    def vector_search(self, query: str, kind: str | None = None, official: bool = False) -> list[str]:
+        return self.rank_vector(self.embed(query), kind, official)
 
-    def rank_vector(self, q: np.ndarray, kind: str | None = None) -> list[str]:
-        return self._top(self.vectors @ (q / np.linalg.norm(q)), kind)  # 코사인 유사도
+    def embed(self, query: str) -> np.ndarray:
+        return np.array(self.embeddings.embed_query(query), dtype=np.float32)
 
-    def search(self, query: str, kind: str | None = None, k: int = TOP_K) -> list[Doc]:
-        """담당(kind)의 자료 안에서만 찾는다. None이면 전체에서 찾는다."""
-        found = rrf([self.bm25_search(query, kind), self.vector_search(query, kind)], k)
+    def rank_vector(self, q: np.ndarray, kind: str | None = None, official: bool = False) -> list[str]:
+        return self._top(self.vectors @ (q / np.linalg.norm(q)), kind, official)  # 코사인 유사도
+
+    def search(self, query: str, kind: str | None = None) -> list[Doc]:
+        """담당(kind)의 자료 안에서만 찾는다. None이면 전체에서 찾는다. 사이트 자료 다음에 공식 문서 자료를 붙인다."""
+        q = self.embed(query)  # 두 번 찾아도 임베딩은 한 번만 부른다
+        found = [i for official, k in ((False, TOP_K), (True, TOP_K_GIT))
+                 for i in rrf([self.bm25_search(query, kind, official), self.rank_vector(q, kind, official)], k)]
         return [self.docs[i] for i in found]

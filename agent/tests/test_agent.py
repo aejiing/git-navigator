@@ -9,10 +9,10 @@ from langchain_core.messages import AIMessage
 from langchain_core.runnables import RunnableLambda
 
 import search
-from eval_search import is_hit
-from docs import load_docs
+from eval_search import GIT_QUESTIONS, is_hit
+from docs import GIT_DOCS, load_docs
 from graph import CHAT_ANSWER, NOT_FOUND, Intent, build_graph
-from safety import add_warning
+from safety import DANGER, add_warning
 from search import HybridSearch, rrf, tokenize
 
 DOCS = load_docs()
@@ -62,6 +62,13 @@ def test_docs_cover_every_scenario_and_ids_are_unique():
     assert {d.kind for d in DOCS} == {"concept", "howto", "fix"}
 
 
+def test_git_docs_have_official_source_and_danger_note():
+    for d in json.loads(GIT_DOCS.read_text(encoding="utf-8")):
+        assert d["page"].startswith("git") and d["explain"]
+        risky = any(DANGER.search(command) for command, _ in d.get("steps", []))
+        assert risky == bool(d.get("dangerNote")), d["id"]  # 지우는 명령어에는 주의가 꼭 있고, 없는데 겁주지도 않는다
+
+
 # --- 검색 ---
 def test_tokenize_matches_korean_with_endings():
     assert "커밋" in tokenize("커밋했어요") and "push" in tokenize("git push")
@@ -75,15 +82,29 @@ def test_rrf_prefers_docs_in_both_rankings():
     ("push했더니 rejected fetch first", "fix", "rejected"),
     ("stash로 작업 잠깐 치워 두기", "howto", "stash"),
     ("커밋이랑 푸시 차이", "concept", "푸시"),
+    ("reset 잘못해서 커밋이 사라졌어요", "howto", "reflog"),
+    ("detached HEAD가 뭐예요", "concept", "detached"),
+    ("fetch랑 pull 차이", "concept", "fetch"),
+    ("refusing to merge unrelated histories", "fix", "unrelated"),
 ])
 def test_bm25_finds_the_right_doc(hybrid, query, kind, expected):
-    top = [hybrid.docs[i] for i in hybrid.bm25_search(query, kind)[:3]]
+    top = [hybrid.docs[i] for official, k in ((False, 3), (True, 2)) for i in hybrid.bm25_search(query, kind, official)[:k]]
     assert any(expected in d.title.lower() for d in top), [d.title for d in top]
 
 
 def test_search_stays_in_its_own_kind(hybrid):
     for kind in ("concept", "howto", "fix"):
         assert {d.kind for d in hybrid.search("커밋 되돌리기", kind)} == {kind}
+
+
+def test_every_git_doc_has_an_exam_question():
+    expected = [e for q in json.loads(GIT_QUESTIONS.read_text(encoding="utf-8")) for e in q["expect"]]
+    assert sorted(expected) == sorted(d.id for d in DOCS if d.id.startswith("git:"))
+
+
+def test_git_docs_are_added_without_pushing_out_site_docs(hybrid):
+    ids = [d.id for d in hybrid.search("커밋 되돌리기", "howto")]
+    assert [i.startswith("git:") for i in ids] == [False] * 3 + [True] * 2
 
 
 def test_doc_vectors_are_cached(hybrid):
@@ -134,14 +155,17 @@ def test_model_calls_stop_at_three(hybrid):
 
 # --- 안전 검사 ---
 @pytest.mark.parametrize("command", ["git reset --hard HEAD~1", "git push --force", "git push origin main -f", "git commit --amend -m \"x\"",
-                                     "git rebase main", "git branch -D a", "git clean -fd", "git stash drop"])
+                                     "git rebase main", "git branch -D a", "git clean -fd", "git stash drop", "git clean -d -f",
+                                     "git restore a.txt", "git restore --source=abc a.txt", "git restore --staged --worktree a.txt",
+                                     "git push origin --delete old"])
 def test_warning_is_added_to_dangerous_commands(command):
     assert add_warning(f"이렇게 해요.\n```bash\n{command}\n```").startswith("주의:")
 
 
 def test_warning_is_not_repeated_or_added_to_safe_commands():
     assert add_warning("**주의:** 지워져요\ngit reset --hard").count("주의") == 1
-    for safe in ("git push -u origin feature/login", "git revert abc1234", "git branch -d a", "git stash pop"):
+    for safe in ("git push -u origin feature/login", "git revert abc1234", "git branch -d a", "git stash pop", "git restore --staged a.txt",
+                 "git push origin fix-d", "git clean -nd"):
         assert add_warning(safe) == safe
 
 

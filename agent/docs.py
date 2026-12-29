@@ -1,6 +1,7 @@
-"""1단계: 사이트 데이터(src/data/*.json)를 검색할 자료 조각으로 나눈다.
+"""1단계: 자료를 검색할 조각으로 나눈다.
 
-내용은 사이트와 한 곳에서만 관리한다. 여기에 안내 문구를 새로 쓰지 않는다.
+- 사이트 데이터(src/data/*.json): 사이트와 한 곳에서만 관리한다.
+- git_docs.json: 사이트에 없는 주제를 Git 공식 문서에서 골라 쉬운 말로 정리한 것. 조각마다 원문 주소가 있다.
 """
 import json
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "src" / "data"
 SITE = "https://git-navigator-hazel.vercel.app"
+GIT_DOCS = Path(__file__).resolve().parent / "git_docs.json"
 
 
 @dataclass(frozen=True)
@@ -16,7 +18,7 @@ class Doc:
     kind: str   # 어느 담당의 자료인지: concept(개념) / howto(길 안내) / fix(에러)
     title: str
     text: str
-    url: str    # 사용자가 눌러 볼 사이트 주소
+    url: str    # 사용자가 눌러 볼 주소 (사이트 또는 Git 공식 문서)
 
 
 def _read(name: str) -> list | dict:
@@ -58,6 +60,17 @@ def load_docs() -> list[Doc]:
     for t in _read("glossary.json"):
         docs.append(Doc(f"term:{t['en']}", "concept", f"{t['term']} ({t['en']})",
                         _join(t["explain"], f"비유: {t['analogy']}"), f"{SITE}/#/glossary"))
+
+    return docs + git_docs()
+
+
+def git_docs() -> list[Doc]:
+    """Git 공식 문서를 쉬운 말로 정리한 자료. 번호는 "git:"으로 시작한다."""
+    docs = []
+    for d in json.loads(GIT_DOCS.read_text(encoding="utf-8")):
+        steps = [f"{i}. {command} → {does}" for i, (command, does) in enumerate(d.get("steps", []), 1)]
+        text = _join(d["explain"], *steps, d.get("note", ""), f"주의: {d['dangerNote']}" if d.get("dangerNote") else "")
+        docs.append(Doc(f"git:{d['id']}", d["kind"], d["title"], text, f"https://git-scm.com/docs/{d['page']}"))
     return docs
 
 

@@ -3,7 +3,9 @@ import re
 
 DANGER = re.compile(
     r"git\s+(?:reset\s+--(?:hard|soft|mixed|keep)|push\s+[^\n`]*(?:--force(?:-with-lease)?|-f\b)|rebase|commit\s+[^\n`]*--amend"
-    r"|branch\s+(?:-D\b|--delete\s+--force)|clean\s+-\w*f|stash\s+(?:drop|clear)|checkout\s+--\s|filter-branch|filter-repo)")
+    r"|branch\s+(?:-D\b|--delete\s+--force)|clean\s+[^\n`]*-\w*f"
+    r"|restore\s+(?!--staged\b(?![^\n`]*--worktree))\S|push\s+(?:[^\n`]*\s)?(?:--delete|-d)\b"
+    r"|stash\s+(?:drop|clear)|checkout\s+--\s|filter-branch|filter-repo)")
 
 
 def add_warning(answer: str) -> str:
@@ -11,5 +13,7 @@ def add_warning(answer: str) -> str:
     found = DANGER.search(answer)
     if not found or re.search(r"^\W*주의\W*:", answer, re.M):
         return answer
-    return (f"주의: `{found.group(0).strip()}`은(는) 기록이나 고친 내용을 지울 수 있어요. "
-            f"이미 push했다면 `git revert`가 더 안전해요.\n\n{answer}")
+    command = found.group(0).strip()
+    # 커밋을 바꾸는 명령어일 때만 revert를 권한다 (커밋 안 한 수정이나 브랜치는 revert로 못 살린다)
+    tip = " 이미 push했다면 `git revert`가 더 안전해요." if re.match(r"git\s+(reset|commit|rebase)", command) else ""
+    return f"주의: `{command}`은(는) 기록이나 고친 내용을 지울 수 있어요.{tip}\n\n{answer}"
