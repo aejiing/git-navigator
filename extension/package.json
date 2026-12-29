@@ -8,11 +8,11 @@
   "pricing": "Free",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chuyejinn/git-navigator"
+    "url": "https://github.com/aejiing/git-navigator"
   },
   "homepage": "https://git-navigator-hazel.vercel.app",
   "bugs": {
-    "url": "https://github.com/chuyejinn/git-navigator/issues"
+    "url": "https://github.com/aejiing/git-navigator/issues"
   },
   "engines": {
     "vscode": "^1.90.0"

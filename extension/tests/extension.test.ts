@@ -29,7 +29,7 @@ group('추천 규칙 (SPEC 5-3)', () => {
   it('폴더가 없으면 추천 없이 전체 목록', () => {
     const r = recommend(EMPTY);
     expect(r.every((p) => !p.reason)).toBe(true);
-    expect(r).toHaveLength(8);
+    expect(r).toHaveLength(11);
   });
 
   it('Git 저장소가 아니면 처음 올리기', () => {
@@ -88,7 +88,7 @@ group('추천 규칙 (SPEC 5-3)', () => {
   it('모든 상황이 한 번씩, undo·setup은 맨 아래', () => {
     const ids = recommend(repo({ changes: 1 })).map((p) => p.id);
 
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(11);
     expect(ids.slice(-2)).toEqual(['undo', 'setup']);
   });
 

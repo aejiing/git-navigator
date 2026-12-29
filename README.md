@@ -1,6 +1,6 @@
 # Git 네비게이터
 
-[![CI](https://github.com/chuyejinn/git-navigator/actions/workflows/ci.yml/badge.svg)](https://github.com/chuyejinn/git-navigator/actions/workflows/ci.yml)
+[![CI](https://github.com/aejiing/git-navigator/actions/workflows/ci.yml/badge.svg)](https://github.com/aejiing/git-navigator/actions/workflows/ci.yml)
 
 **Git을 처음 쓰는 사람을 위한 길찾기 서비스.** 하고 싶은 일을 고르면 따라 칠 명령어를 한 단계씩 쉬운 말로 안내하고, 막히면 AI 선배에게 물어볼 수 있어요.
 

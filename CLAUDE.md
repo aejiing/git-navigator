@@ -6,7 +6,7 @@ Git 초보자가 상황을 고르면 명령어를 단계별로 안내하고, 막
 ## 명령어
 - 개발: `npm run dev` (`.env`에 키가 있으면 AI 질문 `/api/ask`도 동작)
 - 테스트: `npm test`
-- 테스트 하나만: `npx vitest run tests/data.test.ts` (이름으로: `-t '상황 8개'`)
+- 테스트 하나만: `npx vitest run tests/data.test.ts` (이름으로: `-t '상황 11개'`)
 - 빌드: `npm run build` (`tsc` 타입 검사 포함, 별도 lint 없음)
 - VS Code 확장: `cd extension && npm install && npm test && npm run package` (`.vsix` 생성)
 
@@ -20,6 +20,8 @@ Git 초보자가 상황을 고르면 명령어를 단계별로 안내하고, 막
 - 로컬 `npm run dev`에서는 `vite.config.ts`의 `localApi` 플러그인이 `api/ask.ts`를 직접 불러 `/api/ask`를 흉내냄. 새 환경변수를 추가하면 이 플러그인의 키 목록에도 넣기.
 - `extension/`은 VS Code 확장(SPEC 5-3). F5(`.vscode/launch.json`)로 Extension Development Host 실행. 따로 package.json. 상황·단계는 `src/data/scenarios.json`, 자리 채우기는 `src/lib/github.ts`를 그대로 import. Git 상태는 VS Code 내장 Git API로만 읽고, 명령어는 터미널에 넣기만(Enter 안 침). 확장 화면 글자는 `extension/src/texts.ts`.
 - `designs/`는 디자인 시안용 정적 HTML. 앱 빌드에 포함되지 않음.
+
+- `agent/`는 Python 에이전트(LangGraph, SPEC 12). 아직 사이트에 연결 안 됨, 내 컴퓨터에서만 실행. 자료는 `src/data/*.json`을 그대로 읽고, 사이트에 없는 주제는 `agent/git_docs.json`(Git 공식 문서를 쉬운 말로 정리, 원문 주소 필수)에만 씀. 테스트: `cd agent && python -m pytest -q` (AI 안 부름).
 
 ## 규칙
 - 안내 문구는 10살도 이해할 쉬운 말. 비유는 조별과제 보고서 하나만 (CONTENT.md 1-1 대응표).
