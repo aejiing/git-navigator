@@ -113,5 +113,45 @@
       { "cmd": "git switch -c feature/login", "note": "새 갈래 만들고 이동" },
       { "cmd": "git push -u origin feature/login", "note": "내 갈래 올리기" }
     ]
+  },
+  {
+    "id": "hide-file",
+    "label": "비밀 파일 빼기",
+    "keywords": [".env", "gitignore", "비밀 파일", "비밀 키", "api 키", "node_modules", "rm --cached", "올리면 안"],
+    "scenarioId": "hide-file",
+    "title": "올리면 안 되는 파일(.env)을 올렸을 때",
+    "why": "키부터 새로 바꾸고, Git 목록에서 파일을 빼요.",
+    "analogy": "공유 드라이브에 올리면 안 되는 것 빼기",
+    "lines": [
+      { "cmd": "git rm --cached .env", "note": "내 파일은 두고 Git 목록에서만 빼기" },
+      { "cmd": "git add .gitignore", "note": "올리면 안 되는 것 목록 넣기" },
+      { "cmd": "git commit -m \"chore: .env 올리지 않기\"", "note": "저장" },
+      { "cmd": "git push", "note": "GitHub에 올리기" }
+    ]
+  },
+  {
+    "id": "stash",
+    "label": "하던 작업 치워 두기",
+    "keywords": ["stash", "스태시", "치워", "서랍", "잠깐", "임시"],
+    "scenarioId": "stash",
+    "title": "하던 작업을 잠깐 치워 두기 (stash)",
+    "why": "아직 저장하기 애매한데 다른 일을 먼저 해야 할 때 써요.",
+    "analogy": "쓰던 페이지를 잠깐 서랍에 넣어 두기",
+    "lines": [
+      { "cmd": "git stash -u", "note": "서랍에 넣기" },
+      { "cmd": "git stash pop", "note": "다시 꺼내기" }
+    ]
+  },
+  {
+    "id": "wrong-branch",
+    "label": "커밋 갈래 옮기기",
+    "keywords": ["main에 커밋", "main에 잘못", "메인에 커밋", "메인에 잘못", "커밋 옮기", "다른 브랜치에 커밋"],
+    "scenarioId": "wrong-branch",
+    "title": "main에 잘못 커밋했을 때 내 갈래로 옮기기",
+    "why": "아직 push 전이면, 커밋을 잃지 않고 내 갈래로 옮길 수 있어요.",
+    "analogy": "최종본에 잘못 쓴 내용을 내 파트로 옮기기",
+    "lines": [
+      { "cmd": "git branch feature/login", "note": "커밋을 담은 새 갈래 만들기 (main을 되돌리는 다음 단계는 길찾기에서)" }
+    ]
   }
 ]

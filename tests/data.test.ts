@@ -5,8 +5,8 @@ import { compares, glossary, guides, scenarios } from '../src/lib/data';
 const dangerous = /reset|--force|-f\b|--amend|rebase/;
 
 describe('콘텐츠 데이터', () => {
-  it('상황 8개, 비교 카드 8개', () => {
-    expect(scenarios).toHaveLength(8);
+  it('상황 11개, 비교 카드 8개', () => {
+    expect(scenarios).toHaveLength(11);
     expect(compares).toHaveLength(8);
   });
   it('상황 id가 겹치지 않음', () => {

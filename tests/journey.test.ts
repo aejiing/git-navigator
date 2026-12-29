@@ -8,7 +8,7 @@ const empty = { steps: {}, done: [], quiz: {}, vars: {} };
 describe('나의 Git 지도', () => {
   it('처음이면 첫 상황부터 추천, 0개 완료', () => {
     const j = journey(empty, scenarios);
-    expect(j.total).toBe(8);
+    expect(j.total).toBe(11);
     expect(j.done).toBe(0);
     expect(j.next?.scenario.id).toBe('setup');
     expect(j.next?.resume).toBe(false);

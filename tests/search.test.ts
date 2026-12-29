@@ -12,6 +12,11 @@ describe('홈 검색', () => {
     expect(findGoal('커밋 취소하고 싶어요')?.id).toBe('undo');
     expect(findGoal('Author identity unknown')?.id).toBe('setup');
   });
+  it('새 상황: 비밀 파일, 치워 두기, 커밋 옮기기', () => {
+    expect(findGoal('.env 파일을 올려 버렸어요')?.id).toBe('hide-file');
+    expect(findGoal('하던 거 잠깐 치워 두고 싶어요')?.id).toBe('stash');
+    expect(findGoal('main에 잘못 커밋했어요')?.id).toBe('wrong-branch');
+  });
   it('모르는 말이면 없음', () => {
     expect(findGoal('점심 메뉴 추천')).toBeUndefined();
     expect(findGoal('   ')).toBeUndefined();

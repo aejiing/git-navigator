@@ -4,7 +4,7 @@ import { T } from './texts';
 
 export type Pick = { id: string; reason?: string };
 
-const ALL = ['setup', 'first-push', 'save-again', 'get-code', 'branch', 'undo', 'conflict', 'team-flow'];
+const ALL = ['setup', 'first-push', 'save-again', 'get-code', 'branch', 'undo', 'hide-file', 'conflict', 'stash', 'wrong-branch', 'team-flow'];
 const DEFAULT_BRANCHES = ['main', 'master'];
 
 function top(s: GitState): Pick | undefined {
