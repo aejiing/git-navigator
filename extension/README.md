@@ -4,7 +4,7 @@
 
 > A beginner-friendly Git guide (Korean). It reads your folder's Git state, recommends what to do next, and walks you through each command step by step.
 
-![추천 화면과 단계 안내](https://raw.githubusercontent.com/chuyejinn/git-navigator/main/docs/images/extension-demo.gif)
+![추천 화면과 단계 안내](https://raw.githubusercontent.com/aejiing/git-navigator/main/docs/images/extension-demo.gif)
 
 ## 이런 분께 좋아요
 - `git push` 했더니 rejected가 떠서 뭘 해야 할지 모를 때
@@ -21,8 +21,8 @@
 | GitHub 로그인 (선택) | VS Code 기본 로그인 창을 써요. 명령어의 `{아이디}` 자리를 채우고, AI 질문을 계정별로 세서 더 많이 물어볼 수 있어요 |
 | AI 선배에게 묻기 | 막힌 단계를 함께 보내서 쉬운 말로 답을 받아요. 폴더 상태 요약(브랜치, 파일 수 등, 파일 내용 없음)은 **직접 켰을 때만** 보내요. 하루 질문 수 제한이 있어요 |
 
-![상황 추천](https://raw.githubusercontent.com/chuyejinn/git-navigator/main/docs/images/extension-recommend.png)
-![단계 안내](https://raw.githubusercontent.com/chuyejinn/git-navigator/main/docs/images/extension-step.png)
+![상황 추천](https://raw.githubusercontent.com/aejiing/git-navigator/main/docs/images/extension-recommend.png)
+![단계 안내](https://raw.githubusercontent.com/aejiing/git-navigator/main/docs/images/extension-step.png)
 
 ## 시작하기
 1. 설치 후 왼쪽 막대의 **Git 네비게이터** 아이콘을 눌러요.
@@ -45,4 +45,4 @@
 
 ## 더 보기
 - 웹사이트: https://git-navigator-hazel.vercel.app (같은 안내를 브라우저에서)
-- 소스 코드, 문제 신고: https://github.com/chuyejinn/git-navigator
+- 소스 코드, 문제 신고: https://github.com/aejiing/git-navigator
