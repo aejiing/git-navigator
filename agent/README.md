@@ -37,12 +37,12 @@ Copy-Item .env.example .env
 .venv\Scripts\python -m pytest -q
 ```
 - `main.py "질문"`: 모델을 최대 4번 불러요 (분류 1번 + 담당 최대 3번).
-- `--routes`: 분류 시험 24개. 모델을 24번 불러요.
+- `--routes`: 분류 시험 30개. 모델을 30번 불러요.
 - `eval_search.py`: 자료 찾기 시험. 임베딩만 불러요. 사이트 문제지 `eval/retrieval/questions.json`은 PR 18에 있고, 없으면 공식 문서 시험만 해요. `--bm25`를 붙이면 키 없이 돼요.
 - `pytest`: AI를 부르지 않아요.
 
 ## 자료 두 가지
 - **사이트 자료** (`src/data/*.json`): 검색할 때마다 3개
-- **공식 문서 자료** (`git_docs.json`, 32개): 사이트에 없는 주제를 [Git 공식 문서](https://git-scm.com/docs)에서 골라 쉬운 말로 정리한 것. 2개를 더해요. 따로 뽑아서 사이트 자료를 밀어내지 않아요.
+- **공식 문서 자료** (`git_docs.json`, 32개): 사이트에 없는 주제를 [Git 공식 문서](https://git-scm.com/docs)에서 골라 쉬운 말로 정리한 것. 2개를 더해요. 길 안내와 에러 담당은 서로의 자료도 2개 더 봐요. 따로 뽑아서 사이트 자료를 밀어내지 않아요.
 
 공식 문서 자료를 더할 때: 원문을 읽고 `git_docs.json`에 한 조각을 넣고(`page`는 원문 주소 끝부분), 지우는 명령어가 있으면 `dangerNote`를 쓰고, `git_questions.json`에 질문을 하나 넣은 뒤 `pytest`를 돌려요.

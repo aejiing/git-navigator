@@ -13,6 +13,9 @@ CACHE = Path(__file__).resolve().parent / ".cache"
 N_CANDIDATES = 10  # 검색마다 뽑는 후보 수
 TOP_K = 3          # 마지막에 남기는 사이트 자료 수
 TOP_K_GIT = 2      # 거기에 더하는 공식 문서 자료 수. 따로 뽑아야 사이트 자료를 밀어내지 않는다
+# "커밋이 사라졌어요"처럼 에러인지 할 일인지 애매한 질문은 분류가 바뀔 수 있다. 그래도 답하도록 옆 담당의 자료를 조금 더한다
+NEIGHBOR = {"fix": "howto", "howto": "fix"}
+TOP_K_NEIGHBOR = 1  # 사이트 자료 1개 + 공식 문서 1개
 
 
 # 어느 질문에나 나오는 말은 비교에서 뺀다. 안 빼면 "뭐예요"가 "commit"만큼 중요해진다
@@ -89,8 +92,11 @@ class HybridSearch:
         return self._top(self.vectors @ (q / np.linalg.norm(q)), kind, official)  # 코사인 유사도
 
     def search(self, query: str, kind: str | None = None) -> list[Doc]:
-        """담당(kind)의 자료 안에서만 찾는다. None이면 전체에서 찾는다. 사이트 자료 다음에 공식 문서 자료를 붙인다."""
-        q = self.embed(query)  # 두 번 찾아도 임베딩은 한 번만 부른다
-        found = [i for official, k in ((False, TOP_K), (True, TOP_K_GIT))
-                 for i in rrf([self.bm25_search(query, kind, official), self.rank_vector(q, kind, official)], k)]
+        """사이트 자료 3개 + 공식 문서 자료 2개 + 옆 담당의 자료 2개. kind가 None이면 전체에서 찾는다."""
+        q = self.embed(query)  # 여러 번 찾아도 임베딩은 한 번만 부른다
+        plan = [(kind, False, TOP_K), (kind, True, TOP_K_GIT)]
+        if kind in NEIGHBOR:
+            plan += [(NEIGHBOR[kind], False, TOP_K_NEIGHBOR), (NEIGHBOR[kind], True, TOP_K_NEIGHBOR)]
+        found = [i for where, official, k in plan
+                 for i in rrf([self.bm25_search(query, where, official), self.rank_vector(q, where, official)], k)]
         return [self.docs[i] for i in found]

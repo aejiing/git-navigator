@@ -92,9 +92,20 @@ def test_bm25_finds_the_right_doc(hybrid, query, kind, expected):
     assert any(expected in d.title.lower() for d in top), [d.title for d in top]
 
 
-def test_search_stays_in_its_own_kind(hybrid):
-    for kind in ("concept", "howto", "fix"):
-        assert {d.kind for d in hybrid.search("커밋 되돌리기", kind)} == {kind}
+def test_search_puts_own_kind_first_and_adds_a_little_from_neighbor(hybrid):
+    kinds = {k: [d.kind for d in hybrid.search("커밋 되돌리기", k)] for k in ("concept", "howto", "fix")}
+    assert kinds == {"concept": ["concept"] * 5, "howto": ["howto"] * 5 + ["fix"] * 2, "fix": ["fix"] * 5 + ["howto"] * 2}
+
+
+@pytest.mark.parametrize("kind", ["howto", "fix"])
+def test_ambiguous_question_finds_reflog_whichever_agent_gets_it(hybrid, kind):
+    """실제로 있었던 일: 같은 질문이 fix로 가면 답을 못 찾았다. 단어 검색 1등이면 옆 담당 자리에도 들어간다."""
+    assert hybrid.bm25_search("reset 했더니 커밋이 사라졌어요", "howto", True)[0] == "git:reflog"
+    class SameAsWords(DeterministicFakeEmbedding):  # 뜻 검색 결과를 비워 단어 검색만 남긴다
+        def embed_query(self, text):
+            return [0.0] * 31 + [1e-9]
+    hybrid.embeddings, hybrid.vectors = SameAsWords(size=32), hybrid.vectors * 0
+    assert "git:reflog" in [d.id for d in hybrid.search("reset 했더니 커밋이 사라졌어요", kind)]
 
 
 def test_every_git_doc_has_an_exam_question():
@@ -104,7 +115,7 @@ def test_every_git_doc_has_an_exam_question():
 
 def test_git_docs_are_added_without_pushing_out_site_docs(hybrid):
     ids = [d.id for d in hybrid.search("커밋 되돌리기", "howto")]
-    assert [i.startswith("git:") for i in ids] == [False] * 3 + [True] * 2
+    assert [i.startswith("git:") for i in ids[:5]] == [False] * 3 + [True] * 2
 
 
 def test_doc_vectors_are_cached(hybrid):

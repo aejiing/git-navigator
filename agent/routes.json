@@ -22,5 +22,11 @@
   {"route": "chat", "question": "오늘 점심 뭐 먹을까?"},
   {"route": "chat", "question": "파이썬으로 구구단 짜 줘"},
   {"route": "chat", "question": "요즘 어떤 주식을 사야 돼?"},
-  {"route": "chat", "question": "이 문장을 영어로 번역해 줘"}
+  {"route": "chat", "question": "이 문장을 영어로 번역해 줘"},
+  {"route": "howto", "question": "reset 했더니 커밋이 사라졌어요"},
+  {"route": "howto", "question": "실수로 파일을 지웠어요"},
+  {"route": "howto", "question": "어제 만든 브랜치가 안 보여요"},
+  {"route": "howto", "question": "커밋 메시지를 잘못 썼어요"},
+  {"route": "fix", "question": "pull 했더니 빨간 글씨로 error가 나와요"},
+  {"route": "fix", "question": "git switch를 쳤는데 안 된대요"}
 ]
