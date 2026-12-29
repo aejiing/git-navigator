@@ -58,7 +58,7 @@ def build_graph(llm, hybrid: HybridSearch):
             ids = checked_ids(out["messages"], result.doc_ids) if result and result.found else []
             if not ids:  # 확인된 출처가 없는 답은 내보내지 않는다
                 return {"answer": NOT_FOUND, "sources": []}
-            return {"answer": result.answer, "sources": ids}
+            return {"answer": f"{result.answer}\n\n한 줄 정리: {result.summary}", "sources": ids}
         return node
 
     def safety(state: State) -> State:

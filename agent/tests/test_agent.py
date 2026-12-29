@@ -129,22 +129,22 @@ def test_chat_uses_fixed_answer_without_agent(hybrid):
 def test_only_the_chosen_agent_runs(hybrid, kind):
     doc_id = hybrid.search("커밋", kind)[0].id
     nodes, state, _ = run(hybrid, kind, call("search_docs", 1, query="커밋"),
-                          call("Answer", 2, found=True, answer="답", doc_ids=[doc_id]))
+                          call("Answer", 2, found=True, answer="답", summary="정리", doc_ids=[doc_id]))
     assert nodes == ["classify", kind, "safety"]
-    assert state["answer"] == "답" and state["sources"] == [doc_id]
+    assert state["answer"] == "답\n\n한 줄 정리: 정리" and state["sources"] == [doc_id]
 
 
 def test_made_up_sources_are_removed(hybrid):
     real = hybrid.search("rejected", "fix")[0].id
     _, state, _ = run(hybrid, "fix", call("search_docs", 1, query="rejected"),
-                      call("Answer", 2, found=True, answer="답", doc_ids=[real, "지어낸-자료"]))
+                      call("Answer", 2, found=True, answer="답", summary="정리", doc_ids=[real, "지어낸-자료"]))
     assert state["sources"] == [real]
 
 
 @pytest.mark.parametrize("found, ids", [(True, ["지어낸-자료"]), (True, []), (False, [])])
 def test_answer_without_real_source_is_not_shown(hybrid, found, ids):
     _, state, _ = run(hybrid, "fix", call("search_docs", 1, query="rejected"),
-                      call("Answer", 2, found=found, answer="근거 없는 답", doc_ids=ids))
+                      call("Answer", 2, found=found, answer="근거 없는 답", summary="정리", doc_ids=ids))
     assert state["answer"] == NOT_FOUND
 
 
