@@ -12,7 +12,8 @@ import search
 from eval_search import GIT_QUESTIONS, is_hit
 from docs import GIT_DOCS, load_docs
 from graph import CHAT_ANSWER, NOT_FOUND, Intent, build_graph
-from safety import DANGER, add_warning
+from agents import DOCS_TEXT
+from safety import DANGER, add_warning, unknown_dangers
 from search import HybridSearch, rrf, tokenize
 
 DOCS = load_docs()
@@ -165,6 +166,40 @@ def test_model_calls_stop_at_three(hybrid):
 
 
 # --- 안전 검사 ---
+MADE_UP = "```bash\ngit reset --soft HEAD@{1}\n```"  # 실제 모델이 지어냈던 명령어
+
+
+def test_made_up_danger_is_sent_back_and_rewritten(hybrid):
+    real = hybrid.search("커밋", "howto")[0].id
+    _, state, calls = run(hybrid, "howto", call("search_docs", 1, query="커밋"),
+                          call("Answer", 2, found=True, answer=MADE_UP, summary="정리", doc_ids=[real]),
+                          call("Answer", 3, found=True, answer="고친 답", summary="정리", doc_ids=[real]))
+    assert state["answer"].startswith("고친 답") and calls == 3
+
+
+def test_made_up_danger_is_never_shown(hybrid):
+    real = hybrid.search("커밋", "howto")[0].id
+    _, state, calls = run(hybrid, "howto", call("search_docs", 1, query="커밋"),
+                          *[call("Answer", n, found=True, answer=MADE_UP, summary="정리", doc_ids=[real]) for n in range(2, 9)])
+    assert state["answer"] == NOT_FOUND and calls == 3
+
+
+def test_only_commands_missing_from_docs_are_blocked():
+    block = "```bash\n{}\n```".format
+    for bad in ("git reset --soft HEAD@{1}", "git reset --hard HEAD~1", "git push --force", "git add . && git reset --hard"):
+        assert unknown_dangers(block(bad), DOCS_TEXT), bad
+    for ok in ("git reset --soft HEAD~2", "git restore a.txt", "git restore --source=abc123 a.txt", "git push origin --delete old",
+               'git commit --amend -m "새 메시지"', "git rebase main", "git rebase --abort", "git clean -fd", "git status  # 확인"):
+        assert not unknown_dangers(block(ok), DOCS_TEXT), ok
+    assert not unknown_dangers("`git reset --hard`는 쓰지 마세요", DOCS_TEXT)  # 말리는 문장은 괜찮다
+
+
+def test_every_site_and_git_doc_command_is_allowed():
+    for d in json.loads(GIT_DOCS.read_text(encoding="utf-8")):
+        for command, _ in d.get("steps", []):
+            assert not unknown_dangers(f"```bash\n{command}\n```", DOCS_TEXT), command
+
+
 @pytest.mark.parametrize("command", ["git reset --hard HEAD~1", "git push --force", "git push origin main -f", "git commit --amend -m \"x\"",
                                      "git rebase main", "git branch -D a", "git clean -fd", "git stash drop", "git clean -d -f",
                                      "git restore a.txt", "git restore --source=abc a.txt", "git restore --staged --worktree a.txt",
